@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<title>FLEXIBONE</title>
+<style>
+  :root {
+    --bg-desktop: #E8EAEE;
+    --bg-app: #F5F6F8;
+    --surface: #FFFFFF;
+    --ink-primary: #0F1114;
+    --ink-secondary: #6B7280;
+    --hairline: rgba(15, 17, 20, 0.08);
+
+    --c-optimal: #0A84FF;
+    --c-optimal-soft: rgba(10, 132, 255, 0.11);
+    --c-active: #0D9488;
+    --c-active-soft: rgba(13, 148, 136, 0.11);
+    --c-warn: #D97706;
+    --c-warn-soft: rgba(217, 119, 6, 0.13);
+    --c-danger: #DC2626;
+    --c-danger-soft: rgba(220, 38, 38, 0.12);
+    --c-idle: #64748B;
+    --c-idle-soft: rgba(100, 116, 139, 0.11);
+
+    --accent: var(--c-idle);
+    --accent-soft: var(--c-idle-soft);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", sans-serif;
+    background: var(--bg-desktop);
+    color: var(--ink-primary);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 420px;
+    height: 100vh;
+    max-height: 860px;
+    background: var(--bg-app);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  @media (min-width: 480px) {
+    .app-shell {
+      height: 820px;
+      border-radius: 40px;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+    }
+  }
+
+  /* Minimal Header */
+  .header {
+    padding: 18px 20px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .brand-name { font-size: 17px; font-weight: 800; letter-spacing: 2.2px; }
+  .header-right { display: flex; align-items: center; gap: 8px; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--hairline);
+    font-size: 12px; font-weight: 700; color: var(--ink-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-idle); }
+  .dot.live { background: #10B981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22); }
+  .dot.sim { background: #8B5CF6; box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.22); }
+
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid var(--hairline); background: var(--surface);
+    color: var(--ink-secondary); font-size: 15px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .icon-btn.active { background: var(--ink-primary); color: #fff; border-color: var(--ink-primary); }
+
+  /* Main Area */
+  .content { flex: 1; overflow-y: auto; padding: 6px 18px 88px; scrollbar-width: none; }
+  .content::-webkit-scrollbar { display: none; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Hero Card (Full-Focus Minimalist) */
+  .hero-card {
+    background: var(--surface);
+    border-radius: 28px;
+    border: 1px solid var(--hairline);
+    padding: 22px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    box-shadow: 0 8px 28px rgba(15, 17, 20, 0.04);
+    margin-bottom: 14px;
+  }
+
+  .status-chip {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    margin-bottom: 18px;
+  }
+
+  /* Oversized Signal Ring with Huge Confidence */
+  .ring-wrap {
+    position: relative;
+    width: 224px;
+    height: 224px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+  .ring-svg { width: 224px; height: 224px; transform: rotate(-90deg); }
+  .ring-track { fill: none; stroke: #EEF0F3; stroke-width: 11; }
+  .ring-progress {
+    fill: none; stroke: var(--accent); stroke-width: 11; stroke-linecap: round;
+    stroke-dasharray: 622; stroke-dashoffset: 0;
+    transition: stroke 0.3s ease, stroke-dashoffset 0.4s ease;
+  }
+  .ring-center {
+    position: absolute; inset: 22px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, #FFFFFF, #F8F9FB);
+    box-shadow: inset 0 1px 6px rgba(0, 0, 0, 0.04);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .conf-num {
+    font-size: 54px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -2px;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .conf-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    color: var(--ink-secondary);
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .action-title {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+    color: var(--ink-primary);
+    line-height: 1.2;
+  }
+
+  /* Compact Leaky Bucket & Push Status */
+  .bucket-row {
+    width: 100%;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bucket-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .push-badge { color: var(--accent); }
+  .bucket-track { width: 100%; height: 6px; border-radius: 99px; background: #ECEEF2; overflow: hidden; }
+  .bucket-fill { height: 100%; width: 0%; border-radius: 99px; background: var(--accent); transition: width 0.3s ease, background 0.3s ease; }
+
+  /* Large Dual Metric Cards */
+  .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .metric-card {
+    background: var(--surface);
+    border-radius: 22px;
+    border: 1px solid var(--hairline);
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .m-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-secondary);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .m-val-row { display: flex; align-items: baseline; gap: 4px; margin: 8px 0 4px; }
+  .m-val {
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: -1.2px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-primary);
+  }
+  .m-unit { font-size: 16px; font-weight: 700; color: var(--ink-secondary); }
+  .m-sub { font-size: 12.5px; font-weight: 600; color: var(--ink-secondary); }
+
+  /* Log & Tools View */
+  .card {
+    background: var(--surface); border-radius: 20px;
+    border: 1px solid var(--hairline); padding: 14px 16px; margin-bottom: 12px;
+  }
+  .card-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--ink-secondary); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  .stat-mini { background: var(--surface); border: 1px solid var(--hairline); border-radius: 16px; padding: 12px 8px; text-align: center; }
+  .stat-mini .v { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stat-mini .k { font-size: 11px; color: var(--ink-secondary); margin-top: 2px; font-weight: 600; }
+
+  .topic-row { display: flex; gap: 8px; align-items: center; }
+  .topic-input {
+    flex: 1; font-size: 13px; font-family: "SF Mono", Menlo, monospace;
+    padding: 8px 10px; border-radius: 10px; border: 1px solid var(--hairline); background: #F9FAFB;
+  }
+  .btn-dark {
+    border: none; background: var(--ink-primary); color: #fff;
+    font-size: 12.5px; font-weight: 700; padding: 9px 14px; border-radius: 10px; cursor: pointer;
+  }
+  .sim-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .sim-btn {
+    background: #F3F4F6; color: var(--ink-primary); border: 1px solid var(--hairline);
+    border-radius: 9px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .sim-btn.active { background: var(--ink-primary); color: #fff; }
+
+  .log-list { background: var(--surface); border: 1px solid var(--hairline); border-radius: 18px; overflow: hidden; }
+  .log-item { padding: 11px 14px; border-bottom: 1px solid var(--hairline); display: flex; justify-content: space-between; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .log-item:last-child { border-bottom: none; }
+  .log-time { color: var(--ink-secondary); }
+  .log-vals { font-weight: 700; }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: absolute; bottom: 14px; left: 18px; right: 18px;
+    background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--hairline); border-radius: 999px; padding: 5px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    box-shadow: 0 10px 30px rgba(15, 17, 20, 0.08);
+  }
+  .nav-btn { border: none; background: transparent; padding: 11px 0; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--ink-secondary); cursor: pointer; }
+  .nav-btn.active { background: var(--ink-primary); color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <header class="header">
+    <div class="brand-name">FLEXIBONE</div>
+    <div class="header-right">
+      <button id="soundBtn" class="icon-btn" title="Voice Alert">♪</button>
+      <div class="pill">
+        <span id="connDot" class="dot"></span>
+        <span id="connText">SYNC</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="content">
+    <!-- MONITOR VIEW (Zero-Clutter Large Typography) -->
+    <section id="view-monitor" class="view active">
+      <div class="hero-card">
+        <div id="statusChip" class="status-chip">UNWORN</div>
+
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 224 224">
+            <circle class="ring-track" cx="112" cy="112" r="99"></circle>
+            <circle id="ringArc" class="ring-progress" cx="112" cy="112" r="99"></circle>
+          </svg>
+          <div class="ring-center">
+            <div id="confNum" class="conf-num">--%</div>
+            <div class="conf-label">Confidence</div>
+          </div>
+        </div>
+
+        <div id="actionTitle" class="action-title">Fasten Strap</div>
+
+        <div class="bucket-row">
+          <div class="bucket-meta">
+            <span id="bucketLabel">Filter · 0%</span>
+            <span id="pushBadge" class="push-badge">Auto-Push Ready</span>
+          </div>
+          <div class="bucket-track"><div id="bucketFill" class="bucket-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="m-label">Force</div>
+          <div class="m-val-row"><span id="valForce" class="m-val">0.0</span><span class="m-unit">N</span></div>
+          <div id="forceSub" class="m-sub">Slip 0%</div>
+        </div>
+        <div class="metric-card">
+          <div class="m-label">Tilt</div>
+          <div class="m-val-row"><span id="valTilt" class="m-val">0</span><span class="m-unit">°</span></div>
+          <div id="tiltSub" class="m-sub">Static</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLOUD LOG & SETTINGS VIEW -->
+    <section id="view-log" class="view">
+      <div class="stat-strip">
+        <div class="stat-mini"><div id="telLatency" class="v">--</div><div class="k">Cloud RTT</div></div>
+        <div class="stat-mini"><div id="telRssi" class="v">--</div><div class="k">Wi-Fi RSSI</div></div>
+        <div class="stat-mini"><div id="telCount" class="v">--</div><div class="k">Logs</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>ntfy Push Channel</span>
+          <span id="calibStatusText">Auto-Orientation</span>
+        </div>
+        <div class="topic-row">
+          <input id="ntfyTopicInput" class="topic-input" type="text" value="flexibone-alert-2026" />
+          <button id="testAlertBtn" class="btn-dark">Test Push</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Simulator Mode</span>
+          <button id="simToggle" class="sim-btn">OFF</button>
+        </div>
+        <div id="simBtnsWrap" class="sim-btns" style="display:none;">
+          <button class="sim-btn active" data-sim="optimal">Optimal</button>
+          <button class="sim-btn" data-sim="sit">Seated</button>
+          <button class="sim-btn" data-sim="walk_ok">Walk OK</button>
+          <button class="sim-btn" data-sim="walk_slip">Walk Slip</button>
+          <button class="sim-btn" data-sim="loose">Too Loose</button>
+          <button class="sim-btn" data-sim="tight">Too Tight</button>
+          <button class="sim-btn" data-sim="misalign">Misaligned</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Firebase Tension History</span><span>europe-west1</span></div>
+        <svg id="histSpark" viewBox="0 0 340 95" width="100%" height="95" preserveAspectRatio="none">
+          <line x1="0" y1="25" x2="340" y2="25" stroke="#F1F3F5" stroke-width="1"/>
+          <line x1="0" y1="60" x2="340" y2="60" stroke="#F1F3F5" stroke-width="1"/>
+          <polyline id="histForceLine" fill="none" stroke="#0A84FF" stroke-width="2.2" points=""/>
+        </svg>
+      </div>
+
+      <div id="logList" class="log-list">
+        <div class="log-item"><span class="log-time">Loading cloud logs...</span></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="monitor">Monitor</button>
+    <button class="nav-btn" data-tab="log">Log</button>
+  </nav>
+</div>
+
+<script>
+  const FIREBASE_BASE = "https://flexibone-iot-default-rtdb.europe-west1.firebasedatabase.app";
+  const LIVE_URL = `${FIREBASE_BASE}/flexibone/live.json`;
+  const HIST_URL = `${FIREBASE_BASE}/flexibone/history.json?orderBy=%22$key%22&limitToLast=60`;
+
+  let simMode = false;
+  let simPreset = "optimal";
+  let voiceEnabled = false;
+  let leakyBucket = 0;
+  let confirmedFault = null;
+  let lastEpochSeen = 0;
+  let staleTicks = 0;
+  let lastPushTime = 0;
+
+  // ==================== CLASSIFIER (WITH AUTO ORIENTATION FIX) ====================
+  function classifyReading(d) {
+    const f = Number(d.force_mean || 0);
+    const zr = Number(d.fsr_zero_ratio ?? (f < 0.1 ? 1 : 0));
+    const rawTilt = Number(d.tilt_3d_mean || 0);
+    // FIX: If ESP32 IO0 wasn't pressed, default baseGz=1.0 treats flat (sitting) as 0 deg.
+    // Auto-invert so standing (~90 raw) -> ~0 deg and sitting (~0 raw) -> ~90 deg.
+    const tilt = d.calibrated ? rawTilt : Math.abs(90 - rawTilt);
+    const gyro = Number(d.gyro_mag_mean || 0);
+    const clampConf = (v) => Math.round(Math.max(78, Math.min(97, v)));
+
+    // 1. Unworn
+    if (f < 0.15 && zr > 0.92 && gyro < 10) {
+      return {
+        code: "UNWORN", chip: "UNWORN", action: "Fasten Strap",
+        confidence: clampConf(93 + (zr - 0.92) * 40),
+        pushBody: "Strap unworn. Fasten onto mid-thigh.",
+        speech: "Strap unworn.", theme: "idle", isFault: false, fillRate: -50, tilt
+      };
+    }
+
+    // 2. Dynamic Walking
+    if (gyro >= 22) {
+      if (zr >= 0.25 || f < 0.35) {
+        const conf = clampConf(83 + Math.min(13, (zr - 0.20) * 30));
+        return {
+          code: "WALK_SLIP", chip: "SLIP RISK", action: "Tighten Strap",
+          confidence: conf,
+          pushBody: `Gait slip detected (${conf}% confidence). Pause and tighten Velcro.`,
+          speech: `Alert: Strap slipping, ${conf} percent confidence. Tighten strap.`,
+          theme: "danger", isFault: true, fillRate: 38, tilt
+        };
+      }
+      const conf = clampConf(88 + Math.min(8, (gyro - 22) * 0.12));
+      return {
+        code: "WALK_OPTIMAL", chip: "WALKING OK", action: "Stable Gait",
+        confidence: conf, pushBody: "", speech: "",
+        theme: "active", isFault: false, fillRate: -40, tilt
+      };
+    }
+
+    // 3. Seated Posture (Context-Aware Suppression)
+    if (tilt >= 45) {
+      const conf = clampConf(87 + Math.min(10, (tilt - 45) * 0.25));
+      return {
+        code: "OPTIMAL_SIT", chip: "SEATED OK", action: "Posture Filtered",
+        confidence: conf, pushBody: "", speech: "",
+        theme: "active", isFault: false, fillRate: -45, tilt
+      };
+    }
+
+    // 4. Static Standing Faults
+    if (f < 0.40 || zr > 0.55) {
+      const conf = clampConf(86 + Math.min(10, (0.45 - f) * 25));
+      return {
+        code: "TOO_LOOSE", chip: "TOO LOOSE", action: "Tighten Strap",
+        confidence: conf,
+        pushBody: `Strap too loose (${conf}% confidence). Tighten Velcro to 0.8-2.6 N.`,
+        speech: `Warning: Strap too loose, ${conf} percent confidence. Please tighten.`,
+        theme: "warn", isFault: true, fillRate: 36, tilt
+      };
+    }
+
+    if (tilt >= 14.0) {
+      const conf = clampConf(82 + Math.min(14, (tilt - 14.0) * 2.0));
+      return {
+        code: "MISALIGNED", chip: "MISALIGNED", action: "Straighten Mount",
+        confidence: conf,
+        pushBody: `Strap misaligned by ${tilt.toFixed(0)} deg (${conf}% confidence). Straighten mount.`,
+        speech: `Warning: Strap misaligned, ${conf} percent confidence. Straighten mount.`,
+        theme: "warn", isFault: true, fillRate: 35, tilt
+      };
+    }
+
+    if (f > 2.75) {
+      const conf = clampConf(79 + Math.min(16, (f - 2.75) * 8.0));
+      return {
+        code: "TOO_TIGHT", chip: "TOO TIGHT", action: "Loosen Strap",
+        confidence: conf,
+        pushBody: `Sustained high pressure (${conf}% confidence). Loosen thigh strap.`,
+        speech: `Alert: Strap too tight, ${conf} percent confidence. Please loosen.`,
+        theme: "danger", isFault: true, fillRate: 26, tilt
+      };
+    }
+
+    // 5. Optimal Standing Fit
+    const conf = clampConf(95 - Math.abs(f - 1.5) * 5 - tilt * 0.4);
+    return {
+      code: "OPTIMAL", chip: "OPTIMAL FIT", action: "Ready for Assist",
+      confidence: conf, pushBody: "", speech: "",
+      theme: "optimal", isFault: false, fillRate: -45, tilt
+    };
+  }
+
+  // ==================== LEAKY BUCKET & AUTO PUSH ====================
+  function updateLeakyBucket(cls) {
+    leakyBucket = Math.max(0, Math.min(100, leakyBucket + cls.fillRate));
+    if (leakyBucket >= 100 && cls.isFault) {
+      const isNewFault = (confirmedFault !== cls.code);
+      confirmedFault = cls.code;
+      dispatchPush(cls, isNewFault);
+    } else if (leakyBucket <= 20) {
+      confirmedFault = null;
+    }
+    return { bucket: leakyBucket, latched: confirmedFault !== null };
+  }
+
+  function speakText(text) {
+    if (!voiceEnabled || !text || !("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-GB"; u.rate = 1.02;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  async function dispatchPush(cls, forceImmediate) {
+    const now = Date.now();
+    // Fire immediately on every new fault; throttle repeats of the same fault to every 10s
+    if (!forceImmediate && (now - lastPushTime < 10000)) return;
+    lastPushTime = now;
+
+    if (navigator.vibrate) navigator.vibrate([180, 70, 180]);
+    speakText(cls.speech);
+
+    const badge = document.getElementById("pushBadge");
+    badge.textContent = "Sending Push...";
+
+    const topic = (document.getElementById("ntfyTopicInput").value || "flexibone-alert-2026").trim();
+    // Keep HTTP Title header strictly ASCII to prevent browser fetch errors
+    const title = `FLEXIBONE: ${cls.chip} (${cls.confidence}% confidence)`;
+
+    try {
+      const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+        method: "POST",
+        headers: {
+          "Title": title,
+          "Priority": cls.theme === "danger" ? "high" : "default",
+          "Tags": cls.theme === "danger" ? "rotating_light" : "warning"
+        },
+        body: cls.pushBody || `${cls.action} (${cls.confidence}% confidence)`
+      });
+      const ts = new Date().toTimeString().slice(0, 8);
+      badge.textContent = res.ok ? `Pushed ${ts} ✓` : `Push Err ${res.status}`;
+    } catch (_) {
+      badge.textContent = "Network Blocked";
+    }
+  }
+
+  // ==================== RENDER ====================
+  function applyTheme(theme) {
+    const map = {
+      optimal: ["var(--c-optimal)", "var(--c-optimal-soft)"],
+      active:  ["var(--c-active)",  "var(--c-active-soft)"],
+      warn:    ["var(--c-warn)",    "var(--c-warn-soft)"],
+      danger:  ["var(--c-danger)",  "var(--c-danger-soft)"],
+      idle:    ["var(--c-idle)",    "var(--c-idle-soft)"]
+    };
+    const p = map[theme] || map.idle;
+    document.documentElement.style.setProperty("--accent", p[0]);
+    document.documentElement.style.setProperty("--accent-soft", p[1]);
+  }
+
+  function renderLive(d) {
+    const cls = classifyReading(d);
+    const lb = updateLeakyBucket(cls);
+
+    let theme = cls.theme;
+    let chip = cls.chip;
+    let action = cls.action;
+
+    if (cls.isFault && !lb.latched) {
+      if (cls.code === "TOO_TIGHT") {
+        theme = "optimal";
+        chip = "FILTERING FLEX";
+        action = "Holding Alert";
+      } else {
+        theme = "warn";
+        action = "Verifying...";
+      }
+    }
+
+    applyTheme(theme);
+    document.getElementById("statusChip").textContent = chip;
+    document.getElementById("confNum").textContent = `${cls.confidence}%`;
+    document.getElementById("actionTitle").textContent = action;
+
+    const circ = 622;
+    const frac = cls.code === "UNWORN" ? 0.16 : (cls.isFault && !lb.latched ? Math.max(0.25, lb.bucket / 100) : 1.0);
+    document.getElementById("ringArc").style.strokeDashoffset = (circ * (1 - frac)).toFixed(1);
+
+    document.getElementById("bucketFill").style.width = `${lb.bucket}%`;
+    document.getElementById("bucketLabel").textContent = lb.latched ? "Alert Active" : `Filter · ${Math.round(lb.bucket)}%`;
+    if (!lb.latched && lb.bucket === 0) {
+      document.getElementById("pushBadge").textContent = "Auto-Push Ready";
+    }
+
+    const f = Number(d.force_mean || 0);
+    const zr = Number(d.fsr_zero_ratio || 0);
+    const gyro = Number(d.gyro_mag_mean || 0);
+
+    document.getElementById("valForce").textContent = f.toFixed(1);
+    document.getElementById("forceSub").textContent = `Slip ${Math.round(zr * 100)}%`;
+    document.getElementById("valTilt").textContent = cls.tilt.toFixed(0);
+    document.getElementById("tiltSub").textContent = gyro >= 22 ? "Walking" : (cls.tilt >= 45 ? "Seated" : "Standing");
+
+    document.getElementById("calibStatusText").textContent = d.calibrated ? "IO0 Calibrated ✓" : "Auto-90° Fallback";
+    if (d.last_latency_ms !== undefined) document.getElementById("telLatency").textContent = `${d.last_latency_ms} ms`;
+    if (d.rssi !== undefined) document.getElementById("telRssi").textContent = `${d.rssi} dBm`;
+  }
+
+  // ==================== FIREBASE POLLING ====================
+  function getSimSample() {
+    const j = (s) => (Math.random() - 0.5) * s;
+    const presets = {
+      optimal:   { force_mean: 1.45 + j(0.1),  fsr_zero_ratio: 0.0,  tilt_3d_mean: 2.0 + j(0.5),  gyro_mag_mean: 3.0 },
+      sit:       { force_mean: 4.70 + j(0.2),  fsr_zero_ratio: 0.0,  tilt_3d_mean: 80.0 + j(1.0), gyro_mag_mean: 3.0 },
+      walk_ok:   { force_mean: 2.30 + j(0.3),  fsr_zero_ratio: 0.04, tilt_3d_mean: 18.0 + j(3.0), gyro_mag_mean: 75 },
+      walk_slip: { force_mean: 0.45 + j(0.15), fsr_zero_ratio: 0.55, tilt_3d_mean: 20.0 + j(4.0), gyro_mag_mean: 120 },
+      loose:     { force_mean: 0.15 + j(0.05), fsr_zero_ratio: 0.72, tilt_3d_mean: 5.0 + j(1.0),  gyro_mag_mean: 4.0 },
+      tight:     { force_mean: 4.65 + j(0.15), fsr_zero_ratio: 0.0,  tilt_3d_mean: 3.5 + j(0.6),  gyro_mag_mean: 3.0 },
+      misalign:  { force_mean: 1.20 + j(0.1),  fsr_zero_ratio: 0.0,  tilt_3d_mean: 18.5 + j(0.8), gyro_mag_mean: 3.0 }
+    };
+    return Object.assign({ calibrated: true, last_latency_ms: 138, rssi: -52 }, presets[simPreset]);
+  }
+
+  async function pollLive() {
+    const dot = document.getElementById("connDot");
+    const txt = document.getElementById("connText");
+    if (simMode) {
+      dot.className = "dot sim"; txt.textContent = "SIM";
+      renderLive(getSimSample());
+      return;
+    }
+    try {
+      const res = await fetch(LIVE_URL, { cache: "no-store" });
+      const data = await res.json();
+      if (!data) throw new Error("Empty");
+      if (data.epoch === lastEpochSeen) staleTicks++; else staleTicks = 0;
+      lastEpochSeen = data.epoch;
+      if (staleTicks < 8) {
+        dot.className = "dot live";
+        txt.textContent = data.last_latency_ms ? `LIVE ${data.last_latency_ms}ms` : "LIVE";
+      } else {
+        dot.className = "dot"; txt.textContent = "IDLE";
+      }
+      renderLive(data);
+    } catch (_) {
+      dot.className = "dot"; txt.textContent = "OFFLINE";
+    }
+  }
+
+  async function fetchHistory() {
+    try {
+      const res = await fetch(HIST_URL, { cache: "no-store" });
+      const raw = await res.json();
+      if (!raw) return;
+      const items = Object.values(raw).sort((a, b) => (a.epoch || 0) - (b.epoch || 0));
+      document.getElementById("telCount").textContent = items.length;
+      if (items.length > 1) {
+        const W = 340, H = 95;
+        const maxF = Math.max(5.0, ...items.map(x => Number(x.force_mean || 0)));
+        document.getElementById("histForceLine").setAttribute("points", items.map((x, i) =>
+          `${((i / (items.length - 1)) * W).toFixed(1)},${(H - 8 - (Number(x.force_mean || 0) / maxF) * (H - 16)).toFixed(1)}`).join(" "));
+      }
+      document.getElementById("logList").innerHTML = items.slice(-6).reverse().map(r => {
+        const ts = (r.timestamp || "").replace("T", " ").replace("Z", "").slice(5, 19);
+        return `<div class="log-item"><span class="log-time">${ts || "—"}</span><span class="log-vals">${Number(r.force_mean || 0).toFixed(1)} N · ${Number(r.tilt_3d_mean || 0).toFixed(0)}°</span></div>`;
+      }).join("");
+    } catch (_) {}
+  }
+
+  // ==================== EVENTS ====================
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(`view-${btn.dataset.tab}`).classList.add("active");
+      if (btn.dataset.tab === "log") fetchHistory();
+    });
+  });
+
+  document.getElementById("soundBtn").addEventListener("click", (e) => {
+    voiceEnabled = !voiceEnabled;
+    e.currentTarget.classList.toggle("active", voiceEnabled);
+    if (voiceEnabled) speakText("Voice alerts enabled.");
+  });
+
+  document.getElementById("testAlertBtn").addEventListener("click", () => {
+    dispatchPush({
+      chip: "MISALIGNED", action: "Straighten Mount", confidence: 91, theme: "warn",
+      pushBody: "Strap misaligned by 17 deg (91% confidence). Straighten thigh mount.",
+      speech: "Warning: Strap misaligned, 91 percent confidence."
+    }, true);
+  });
+
+  document.getElementById("simToggle").addEventListener("click", (e) => {
+    simMode = !simMode;
+    e.currentTarget.textContent = simMode ? "ON" : "OFF";
+    e.currentTarget.classList.toggle("active", simMode);
+    document.getElementById("simBtnsWrap").style.display = simMode ? "flex" : "none";
+    leakyBucket = 0; confirmedFault = null;
+    pollLive();
+  });
+
+  document.querySelectorAll(".sim-btn[data-sim]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".sim-btn[data-sim]").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      simPreset = btn.dataset.sim;
+      pollLive();
+    });
+  });
+
+  pollLive();
+  fetchHistory();
+  setInterval(pollLive, 1000);
+  setInterval(fetchHistory, 15000);
+</script>
+</body>
+</html>
